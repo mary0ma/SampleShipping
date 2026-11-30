@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام شحن العينات الحيوية</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--text:#1b2a3a;--muted:#6b7a8c;--line:#e2e8f0;--pri:#0b6fb8;--ok:#1f9d55;--warn:#d98a00;--bad:#d64545;--ice:#e6f3fc}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1720;--card:#17212d;--text:#e8eef5;--muted:#93a3b5;--line:#2a3746;--pri:#4aa3e8;--ice:#16293a}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,#0b6fb8,#0a3d62);color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{margin:0;font-size:20px}
+main{max-width:1200px;margin:auto;padding:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:26px}
+.stat span{color:var(--muted);font-size:13px}
+.stat.bad b{color:var(--bad)}.stat.warn b{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:20px}
+.card h2{margin:0 0 14px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:9px 16px;font:inherit;background:var(--pri);color:#fff}
+button.sec{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+button.danger{background:var(--bad)}
+.hint{background:var(--ice);border-radius:8px;padding:8px 12px;font-size:13px;margin-top:10px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar input{flex:1;min-width:200px}.bar select{width:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:13px}
+tr.row{cursor:pointer}tr.row:hover{background:var(--ice)}
+.wrap{overflow-x:auto}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;color:#fff;white-space:nowrap}
+.b-Received{background:#7a8ba0}.b-Stored{background:#0b6fb8}.b-InTransit{background:var(--warn)}.b-Delivered{background:var(--ok)}.b-Cancelled{background:#555}
+.tag{font-size:12px;padding:2px 8px;border-radius:6px;margin-inline-start:4px}
+.t-late{background:#fde8e8;color:var(--bad)}.t-urgent{background:#fff3d6;color:#9a6200}.t-temp{background:#fde8e8;color:var(--bad)}
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;min-width:90px}
+.prog i{display:block;height:100%;background:var(--ok)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:20px;z-index:10}
+.modal.on{display:flex}
+.box{background:var(--card);border-radius:14px;max-width:820px;width:100%;padding:20px}
+.step{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.step.done{background:var(--ice)}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-size:14px;flex:none;cursor:pointer}
+.step.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.ev{font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}.ev.warn{color:var(--bad)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0;font-size:14px}
+.kv div span{color:var(--muted);display:block;font-size:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:20}
+@media print{body *{visibility:hidden}#label,#label *{visibility:visible}#label{position:absolute;inset:0;display:block!important}}
+#label{display:none;padding:20px;font-size:16px;background:#fff;color:#000}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧊 نظام استلام وشحن العينات الحيوية</h1>
+  <div><label style="color:#cfe6f7">اسم الموظف الحالي</label><input id="staff" placeholder="اسمك" style="max-width:200px"></div>
+</header>
+<main>
+  <section class="stats" id="stats"></section>
+
+  <section class="card">
+    <h2>➕ تسجيل عينة جديدة</h2>
+    <form id="f" onsubmit="return false">
+      <div class="grid">
+        <div><label>اسم صاحب العينة *</label><input name="ownerName" required></div>
+        <div><label>رقم الجوال</label><input name="ownerPhone" inputmode="tel"></div>
+        <div><label>رقم الهوية / الإقامة</label><input name="ownerNationalId"></div>
+        <div><label>نوع العينة *</label><select name="sampleType" id="type"></select></div>
+        <div><label>العدد (أنابيب/حاويات)</label><input name="quantity" type="number" min="1" value="1"></div>
+        <div><label>مستوى الخطورة الحيوية</label>
+          <select name="biohazard"><option value="">غير محدد</option><option>BSL-1</option><option>BSL-2</option><option>BSL-3</option></select></div>
+        <div><label>الأولوية</label><select name="priority"><option value="Normal">عادية</option><option value="Urgent">عاجلة</option></select></div>
+        <div><label>وقت الاستلام *</label><input name="receivedAt" type="datetime-local" required></div>
+        <div><label>نوع التبريد *</label><select name="coolingType" id="cooling"></select></div>
+        <div><label>رقم الرحلة *</label><input name="flightNumber" placeholder="SV1234" required></div>
+        <div><label>شركة الطيران / الناقل</label><input name="carrier"></div>
+        <div><label>مدينة الإرسال</label><input name="origin"></div>
+        <div><label>الوجهة *</label><input name="destination" required></div>
+        <div><label>اسم المستلم في الوجهة</label><input name="receiverName"></div>
+        <div><label>وقت الوصول المتوقع</label><input name="expectedArrival" type="datetime-local"></div>
+      </div>
+      <div style="margin-top:12px"><label>ملاحظات</label><textarea name="notes" rows="2"></textarea></div>
+      <div class="hint" id="hint"></div>
+      <div style="margin-top:12px"><button id="save">حفظ العينة</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>📋 العينات</h2>
+    <div class="bar">
+      <input id="q" placeholder="ابحث بالرمز، الاسم، الجوال، الرحلة، النوع…">
+      <select id="status">
+        <option value="">كل الحالات</option><option value="Received">تم الاستلام</option>
+        <option value="Stored">تم التبريد</option><option value="InTransit">في الطريق</option>
+        <option value="Delivered">تم التسليم</option><option value="Cancelled">ملغاة</option>
+      </select>
+    </div>
+    <div class="wrap"><table>
+      <thead><tr><th>الرمز</th><th>المالك</th><th>النوع</th><th>الرحلة</th><th>التبريد</th><th>الوصول المتوقع</th><th>التقدّم</th><th>الحالة</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+<div id="label"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const STATUS = {Received:'تم الاستلام',Stored:'تم التبريد',InTransit:'في الطريق',Delivered:'تم التسليم',Cancelled:'ملغاة'};
+let meta = {types:[],coolings:[]};
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = d => d ? new Date(d).toLocaleString('ar-SA-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}) : '—';
+const toast = (m) => { const t=$('#toast'); t.textContent=m; t.style.display='block'; setTimeout(()=>t.style.display='none',3000); };
+const staff = () => $('#staff').value.trim() || 'موظف';
+
+async function api(url, method='GET', body){
+  const r = await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const data = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.error || 'حدث خطأ');
+  return data;
+}
+
+const isLate = s => s.expectedArrival && !['Delivered','Cancelled'].includes(s.status) && new Date(s.expectedArrival) < new Date();
+const hasTempAlert = s => s.tempLogs.some(t=>t.outOfRange);
+const pct = s => Math.round(s.steps.filter(x=>x.done).length / s.steps.length * 100);
+
+async function init(){
+  meta = await api('/api/meta');
+  $('#type').innerHTML = meta.types.map(t=>`<option data-c="${t.cooling}">${esc(t.name)}</option>`).join('');
+  $('#cooling').innerHTML = meta.coolings.map(c=>`<option value="${c.code}">${esc(c.label)}</option>`).join('');
+  $('#staff').value = localStorage.getItem('staff') || '';
+  const now = new Date(); now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
+  document.querySelector('[name=receivedAt]').value = now.toISOString().slice(0,16);
+  suggestCooling();
+  await refresh();
+}
+
+function suggestCooling(){
+  const c = $('#type').selectedOptions[0].dataset.c;
+  $('#cooling').value = c;
+  const info = meta.coolings.find(x=>x.code===c);
+  $('#hint').textContent = `💡 تم اقتراح التبريد المناسب لهذا النوع تلقائياً: ${info.label}. تقدر تغيّره يدوياً.`;
+}
+$('#type').onchange = suggestCooling;
+$('#staff').onchange = e => localStorage.setItem('staff', e.target.value);
+
+async function refresh(){
+  const st = await api('/api/stats');
+  $('#stats').innerHTML = [
+    ['الإجمالي',st.total,''],['تم الاستلام',st.received,''],['تم التبريد',st.stored,''],
+    ['في الطريق',st.inTransit,''],['تم التسليم',st.delivered,''],
+    ['متأخرة',st.late,'bad'],['تنبيه حرارة',st.tempAlerts,'bad'],['عاجلة',st.urgent,'warn']
+  ].map(([l,v,c])=>`<div class="stat ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  const list = await api(`/api/samples?q=${encodeURIComponent($('#q').value)}&status=${$('#status').value}`);
+  $('#rows').innerHTML = list.length ? list.map(s=>`
+    <tr class="row" onclick="openSample(${s.id})">
+      <td><b>${esc(s.code)}</b>${s.priority==='Urgent'?'<span class="tag t-urgent">عاجلة</span>':''}</td>
+      <td>${esc(s.ownerName)}<br><small>${esc(s.ownerPhone)}</small></td>
+      <td>${esc(s.sampleType)}</td>
+      <td>${esc(s.flightNumber)}<br><small>${esc(s.origin)} ← ${esc(s.destination)}</small></td>
+      <td>${esc(meta.coolings.find(c=>c.code===s.coolingType)?.label.split(' (')[0])}</td>
+      <td>${fmt(s.expectedArrival)}${isLate(s)?'<span class="tag t-late">متأخرة</span>':''}</td>
+      <td><div class="prog"><i style="width:${pct(s)}%"></i></div><small>${pct(s)}%</small></td>
+      <td><span class="badge b-${s.status}">${STATUS[s.status]}</span>${hasTempAlert(s)?'<span class="tag t-temp">🌡️</span>':''}</td>
+    </tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--muted)">لا توجد عينات</td></tr>';
+}
+$('#q').oninput = () => { clearTimeout(window._t); window._t=setTimeout(refresh,250); };
+$('#status').onchange = refresh;
+
+$('#save').onclick = async () => {
+  const f = $('#f'); if(!f.reportValidity()) return;
+  const d = Object.fromEntries(new FormData(f));
+  d.quantity = +d.quantity || 1;
+  d.expectedArrival = d.expectedArrival || null;
+  d.biohazard = d.biohazard || null;
+  try{
+    const s = await api('/api/samples','POST',d);
+    toast(`تم الحفظ — رمز العينة ${s.code}`);
+    f.reset(); init();
+  }catch(e){ toast(e.message); }
+};
+
+async function openSample(id){
+  const s = await api('/api/samples/'+id);
+  const c = meta.coolings.find(x=>x.code===s.coolingType);
+  const active = s.status !== 'Cancelled';
+  $('#box').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">${esc(s.code)} <span class="badge b-${s.status}">${STATUS[s.status]}</span></h2>
+      <div><button class="sec" onclick="printLabel(${s.id})">🖨️ طباعة ملصق</button>
+      <button class="sec" onclick="closeM()">إغلاق</button></div>
+    </div>
+    <div class="kv">
+      <div><span>صاحب العينة</span>${esc(s.ownerName)} — ${esc(s.ownerPhone)}</div>
+      <div><span>الهوية</span>${esc(s.ownerNationalId||'—')}</div>
+      <div><span>نوع العينة / العدد</span>${esc(s.sampleType)} × ${s.quantity}</div>
+      <div><span>الخطورة الحيوية</span>${esc(s.biohazard||'—')}</div>
+      <div><span>وقت الاستلام</span>${fmt(s.receivedAt)}</div>
+      <div><span>التبريد</span>${esc(c.label)}</div>
+      <div><span>الرحلة</span>${esc(s.flightNumber)} ${esc(s.carrier)}</div>
+      <div><span>المسار</span>${esc(s.origin)} ← ${esc(s.destination)}</div>
+      <div><span>الوصول المتوقع</span>${fmt(s.expectedArrival)} ${isLate(s)?'<b style="color:var(--bad)">(متأخرة)</b>':''}</div>
+      <div><span>الوصول الفعلي</span>${fmt(s.actualArrival)}</div>
+      <div><span>المستلم في الوجهة</span>${esc(s.receiverName||'—')}</div>
+      <div><span>ملاحظات</span>${esc(s.notes||'—')}</div>
+    </div>
+    <h3>✅ مراحل العملية (${pct(s)}% مكتملة)</h3>
+    ${s.steps.map(x=>`<div class="step ${x.done?'done':''}">
+      <div class="dot" onclick="${active?`toggle(${s.id},${x.order})`:''}">${x.done?'✓':x.order}</div>
+      <div style="flex:1"><b>${esc(x.title)}</b><br><small>${x.done?`تمت ${fmt(x.doneAt)} — ${esc(x.doneBy)}`:'<span style="color:var(--warn)">لم تتم بعد</span>'}</small></div>
+    </div>`).join('')}
+    <h3>🌡️ سجل درجة الحرارة <small style="color:var(--muted)">(المسموح ${s.tempMin} إلى ${s.tempMax}°م)</small></h3>
+    ${active?`<div style="display:flex;gap:8px;margin-bottom:8px"><input id="tv" type="number" step="0.1" placeholder="الدرجة °م" style="max-width:160px"><button onclick="addTemp(${s.id})">تسجيل قراءة</button></div>`:''}
+    ${s.tempLogs.length?s.tempLogs.slice(0,8).map(t=>`<div class="ev ${t.outOfRange?'warn':''}">${t.value}°م — ${fmt(t.at)} ${t.outOfRange?'⚠️ خارج النطاق':'✔️'} ${t.by?'— '+esc(t.by):''}</div>`).join(''):'<small style="color:var(--muted)">لا توجد قراءات</small>'}
+    <h3>🔗 سجل العهدة والأحداث</h3>
+    ${s.events.map(e=>`<div class="ev ${e.kind}">${fmt(e.at)} — ${esc(e.text)}</div>`).join('')}
+    ${active&&s.status!=='Delivered'?`<div style="margin-top:16px"><button class="danger" onclick="cancelS(${s.id})">إلغاء الشحنة</button></div>`:''}
+  `;
+  $('#modal').classList.add('on');
+}
+function closeM(){ $('#modal').classList.remove('on'); refresh(); }
+$('#modal').onclick = e => { if(e.target.id==='modal') closeM(); };
+
+async function toggle(id,order){ try{ await api(`/api/samples/${id}/steps/${order}/toggle`,'POST',{by:staff()}); openSample(id);}catch(e){toast(e.message);} }
+async function addTemp(id){
+  const v = parseFloat($('#tv').value); if(isNaN(v)) return toast('أدخل رقماً صحيحاً');
+  const r = await api(`/api/samples/${id}/temp`,'POST',{value:v,by:staff()});
+  if(r.outOfRange) toast('⚠️ تنبيه: الحرارة خارج النطاق المسموح!');
+  openSample(id);
+}
+async function cancelS(id){ if(confirm('متأكد تبي تلغي الشحنة؟')){ await api(`/api/samples/${id}/cancel`,'POST'); openSample(id);} }
+async function printLabel(id){
+  const s = await api('/api/samples/'+id);
+  $('#label').innerHTML = `<div style="border:3px solid #000;padding:16px;max-width:420px">
+    <h2 style="margin:0 0 8px">${esc(s.code)}</h2>
+    <div><b>المالك:</b> ${esc(s.ownerName)}</div><div><b>النوع:</b> ${esc(s.sampleType)} × ${s.quantity}</div>
+    <div><b>التبريد:</b> ${esc(meta.coolings.find(c=>c.code===s.coolingType).label)}</div>
+    <div><b>الرحلة:</b> ${esc(s.flightNumber)} — ${esc(s.destination)}</div>
+    <div><b>الوصول:</b> ${fmt(s.expectedArrival)}</div>
+    ${s.biohazard?`<div style="margin-top:8px;font-weight:bold">☣ ${esc(s.biohazard)}</div>`:''}</div>`;
+  window.print();
+}
+init();
+</script>
+</body>
+</html>
